@@ -562,6 +562,8 @@ The accompanying SystemVerilog testbenches, simulation waveforms, implementation
 
 The project serves as a practical foundation for further work in RTL design, ASIC design, design verification and physical design.
 
+For More details,Please see the report file uploaded in pdf format named "AXI_APB_Project_Report.pdf"
+
 ---
 
 [GitHub Repository](https://github.com/thilakmohan/AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-) · [GitHub Profile](https://github.com/thilakmohan)
