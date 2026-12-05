@@ -68,7 +68,7 @@ The following videos demonstrate the AXI4 system and peripheral functionality.
 
 The following diagram illustrates the three-master AXI4 interconnect, round-robin arbitration, AXI4-to-APB bridge, APB decoder and six connected peripherals.
 
-![AMBA AXI4 System Architecture](AXI_Reports/AXI4_Architecture.png)
+![AMBA AXI4 System Architecture](AXI_Reports/Photos&Waveforms/AXI4_Architecture.png)
 
 The three masters share a common downstream interface. Arbitration determines which master is granted access, and the routing logic maintains the corresponding channel ownership and response paths.
 
@@ -208,7 +208,7 @@ Verification is performed at multiple levels:
 | PWM | `test_apb_pwm.sv` |
 | APB subsystem | `test_apb_subsystem.sv` |
 
-The project summary in `AXI_Reports/OpenSourcetools.txt` records:
+The project summary in `AXI_Reports/Output_reports/OpenSourcetools.txt` records:
 
 **42 passed and 0 failed functional simulation tests.**
 
@@ -220,10 +220,18 @@ The design was simulated using Icarus Verilog.
 
 GTKWave was used to inspect generated VCD waveform files and examine signal-level behavior.
 
-Available waveform files include:
+Available VCD waveform files are stored in `vvp/`:
 
-- `axi4_system_top.vcd`
-- `apb_peripherals_wrapper.vcd`
+- [`axi4_system_top.vcd`](vvp/axi4_system_top.vcd) – system-level AXI4 and APB activity.
+- [`apb_peripherals_wrapper.vcd`](vvp/apb_peripherals_wrapper.vcd) – APB peripheral-wrapper activity.
+
+Waveform screenshots are stored in `AXI_Reports/Photos&Waveforms/`:
+
+- [AXI4 waveform capture 1](AXI_Reports/Photos&Waveforms/AXI4_Waveform_1.jpeg)
+- [AXI4 waveform capture 2](AXI_Reports/Photos&Waveforms/AXI4_Waveform_2.jpeg)
+- [AXI/APB waveform overview](AXI_Reports/Photos&Waveforms/AXI_APB_Waveforms.png)
+
+Open the VCD files with GTKWave to inspect the signal transitions. The screenshots provide quick visual references in the repository.
 
 These waveforms can be used to examine:
 
@@ -234,7 +242,7 @@ These waveforms can be used to examine:
 - Read and write responses.
 - FSM state transitions.
 
-### 10.1 Simulation Tools
+### 10.2 Simulation Tools
 
 | Tool | Purpose |
 |---|---|
@@ -298,7 +306,7 @@ The open-source toolchain includes the following tools:
 
 ### 11.3 Open-Source Implementation Metrics
 
-The following values are reported in `AXI_Reports/OpenSourcetools.txt`.
+The following values are reported in `AXI_Reports/Output_reports/OpenSourcetools.txt`.
 
 | Metric | Reported Result |
 |---|---:|
@@ -369,7 +377,7 @@ The connectivity report states that no connectivity problems or warnings were fo
 
 The project includes the final GDS database:
 
-`AXI_Reports/axi4_system_top_final.gds`
+`AXI_Reports/Output_reports/axi4_system_top_final.gds`
 
 The GDS file represents the physical layout database generated during the implementation work. It can be inspected using compatible layout tools such as KLayout or Magic.
 
@@ -392,105 +400,82 @@ The following screenshots are included in `AXI_Reports/`.
 
 ### 13.1 Schematic
 
-![AXI APB Schematic](AXI_Reports/AXI_APB_Schematic.png)
+![AXI APB Schematic](AXI_Reports/Photos&Waveforms/AXI_APB_Schematic.png)
 
 ### 13.2 Simulation Waveforms
 
-![AXI APB Waveforms](AXI_Reports/AXI_APB_Waveforms.png)
+![AXI APB Waveforms](AXI_Reports/Photos&Waveforms/AXI_APB_Waveforms.png)
 
 ### 13.3 Simulation Output
 
-![Simulation Output](AXI_Reports/AXI_APB_nclaunch_output.png)
+![Simulation Output](AXI_Reports/Photos&Waveforms/AXI_APB_nclaunch_output.png)
 
 ### 13.4 Physical Layout
 
-![AXI APB Layout](AXI_Reports/AXI_APB_Layout.png)
+![AXI APB Layout](AXI_Reports/Photos&Waveforms/AXI_APB_Layout.png)
 
-![AXI APB Layout 2](AXI_Reports/AXI_APB_Layout2.png)
+![AXI APB Layout 2](AXI_Reports/Photos&Waveforms/AXI_APB_Layout2.png)
 
 ### 13.5 Timing Analysis
 
-![Timing Analysis](AXI_Reports/AXI_APB_timing.png)
+![Timing Analysis](AXI_Reports/Photos&Waveforms/AXI_APB_timing.png)
 
-![Timing Analysis 2](AXI_Reports/AXI_APB_timing2.png)
+![Timing Analysis 2](AXI_Reports/Photos&Waveforms/AXI_APB_timing2.png)
 
 ### 13.6 Area Analysis
 
-![Area Analysis](AXI_Reports/AXI_area.png)
+![Area Analysis](AXI_Reports/Photos&Waveforms/AXI_area.png)
 
 ### 13.7 Power Analysis
 
-![Power Analysis](AXI_Reports/AXI_Power.png)
+![Power Analysis](AXI_Reports/Photos&Waveforms/AXI_Power.png)
 
 ## 14. Repository Structure
+
+The repository is organized into RTL source code, SystemVerilog testbenches, simulation outputs, reports, waveform captures and physical-design evidence.
 
 ```text
 AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-
 │
+├── AXI4_APB_Project_Report.pdf
 ├── AXI_Reports/
-│   ├── 01_signoff_lvs_connectivity.txt
-│   ├── 02_signoff_drc.txt
-│   ├── 03_signoff_antenna.txt
-│   ├── 06_metal_density.txt
-│   ├── OpenSourcetools.txt
 │   ├── AXI4_APB_Project_Report.pdf
-│   ├── AXI4_Architecture.png
-│   ├── AXI_APB_Schematic.png
-│   ├── AXI_APB_Waveforms.png
-│   ├── AXI_APB_nclaunch_output.png
-│   ├── AXI_APB_Layout.png
-│   ├── AXI_APB_Layout2.png
-│   ├── AXI_APB_timing.png
-│   ├── AXI_APB_timing2.png
-│   ├── AXI_area.png
-│   ├── AXI_Power.png
-│   └── axi4_system_top_final.gds
+│   ├── System_Verilog_versus_UVM-based_Verification_of_AXI4-Lite_Arbitration (1).pdf
+│   ├── Output_reports/
+│   │   ├── 01_signoff_lvs_connectivity.txt
+│   │   ├── 02_signoff_drc.txt
+│   │   ├── 03_signoff_antenna.txt
+│   │   ├── 06_metal_density.txt
+│   │   ├── OpenSourcetools.txt
+│   │   └── axi4_system_top_final.gds
+│   └── Photos&Waveforms/
+│       ├── AXI4_Architecture.png
+│       ├── AXI4_Waveform_1.jpeg
+│       ├── AXI4_Waveform_2.jpeg
+│       ├── AXI_APB_Schematic.png
+│       ├── AXI_APB_Waveforms.png
+│       ├── AXI_APB_nclaunch_output.png
+│       ├── AXI_APB_Layout.png
+│       ├── AXI_APB_Layout2.png
+│       ├── AXI_APB_timing.png
+│       ├── AXI_APB_timing2.png
+│       ├── AXI_area.png
+│       └── AXI_Power.png
 │
 ├── rtl_codes/
-│   ├── axi4_system_top.v
-│   ├── axi4_interconnect_3m.v
-│   ├── axi4_rr_arbiter.v
-│   ├── axi4_aw_router.v
-│   ├── axi4_w_router.v
-│   ├── axi4_b_router.v
-│   ├── axi4_ar_router.v
-│   ├── axi4_r_router.v
-│   ├── axi4_to_apb_bridge.v
-│   ├── axi4_addr_decode.v
-│   ├── apb_decoder.v
-│   ├── apb_subsystem.v
-│   ├── apb_peripherals_wrapper.v
-│   ├── apb_uart.v
-│   ├── apb_spi.v
-│   ├── apb_i2c.v
-│   ├── apb_gpio.v
-│   ├── apb_timer.v
-│   └── apb_pwm.v
+│   ├── AXI4 interconnect, routers and arbitration RTL
+│   ├── AXI4-to-APB bridge and address decoder
+│   └── APB subsystem and six peripheral RTL modules
 │
 ├── tb/
 │   ├── tb_axi4_system_top.sv
 │   ├── tb_apb_peripherals_wrapper.sv
-│   ├── test_axi4_interconnect_3m.sv
-│   ├── test_axi4_rr_arbiter.sv
-│   ├── test_axi4_aw_router.sv
-│   ├── test_axi4_w_router.sv
-│   ├── test_axi4_b_router.sv
-│   ├── test_axi4_ar_router.sv
-│   ├── test_axi4_r_router.sv
-│   ├── test_axi4_to_apb_bridge.sv
-│   ├── test_addr_decode.sv
-│   ├── test_apb_decoder.sv
-│   ├── test_apb_uart.sv
-│   ├── test_apb_spi.sv
-│   ├── test_apb_i2c.sv
-│   ├── test_apb_gpio.sv
-│   ├── test_apb_timer.sv
-│   ├── test_apb_pwm.sv
-│   └── test_apb_subsystem.sv
+│   └── Individual router, bridge, decoder and peripheral testbenches
 │
 └── vvp/
-    ├── Simulation executables
-    └── VCD waveform files
+    ├── Compiled simulation executables
+    ├── axi4_system_top.vcd
+    └── apb_peripherals_wrapper.vcd
 ```
 
 ## 15. Current Limitations and Future Scope
