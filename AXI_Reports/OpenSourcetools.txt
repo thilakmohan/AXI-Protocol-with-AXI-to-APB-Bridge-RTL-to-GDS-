@@ -1,0 +1,131 @@
+============================================================
+       VLSI PROJECT - FINAL SUBMISSION PACKAGE
+============================================================
+
+PROJECT TITLE:
+Design and Verification of a 3-Master AXI4-to-APB
+Interconnect with Six APB Peripherals Using Sky130 PDK
+
+DESIGN OVERVIEW:
+The design consists of three AXI masters connected through
+a 3-master AXI interconnect to an AXI4-to-APB bridge.
+The APB subsystem connects six peripherals:
+
+1. UART
+2. SPI
+3. I2C
+4. GPIO
+5. Timer
+6. PWM
+
+TOP MODULE:
+axi4_system_top
+
+DESIGN AND VERIFICATION TOOLS:
+- Verilog HDL
+- Icarus Verilog
+- GTKWave
+- Verilator
+- Yosys
+- OpenLane 1.0.2
+- OpenROAD
+- Sky130A PDK
+- KLayout
+- Magic
+
+SUBMISSION FOLDER CONTENTS:
+
+01_RTL_Source
+Contains the Verilog RTL source files.
+
+02_Simulation
+Contains testbenches, simulation results and VCD waveforms.
+
+03_Synthesis
+Contains generic and Sky130 mapped netlists and Yosys logs.
+
+04_Physical_Design
+Contains final GDS, DEF, LEF and gate-level Verilog.
+
+05_Verification_Reports
+Contains DRC, LVS, timing and antenna reports.
+
+06_Documentation
+Contains project documentation.
+
+FUNCTIONAL SIMULATION:
+Total passed: 42
+Total failed: 0
+Overall result: PASS
+
+SYNTHESIS:
+Generic synthesis completed successfully.
+Sky130 standard-cell technology mapping completed.
+
+Sky130 mapped cell count: 4543
+Mapped library area: 46444.544 library area units.
+
+PHYSICAL DESIGN:
+OpenLane flow completed successfully.
+Final GDS generated.
+Detailed-routing DRC violations: 0.
+GDS DRC violations: 0.
+LVS total errors: 0.
+Typical-corner setup and hold violations: 0.
+
+TIMING:
+Worst setup slack: +9.05 ns.
+Worst hold slack: +0.30 ns.
+Critical path: approximately 2.7 ns.
+
+ANTENNA CHECK:
+Final antenna report:
+8 net violations and 8 pin violations.
+
+These remaining antenna violations are documented and
+must not be interpreted as a clean antenna signoff.
+
+DESIGN LIMITATIONS:
+- AXI4-to-APB bridge supports aligned, single-beat,
+  32-bit INCR accesses only.
+- Full AXI4 burst support is not implemented.
+- AXI LOCK, CACHE and PROT sidebands are not forwarded.
+- I2C electrical and timing behavior has not been
+  comprehensively verified.
+- Timing results are specific to the reported flow,
+  constraints and corner.
+
+OPENLANE RUN:
+RUN_2026.10.31_14.23.18
+
+NOTE:
+The supplied reports and generated files correspond to
+the project run identified above. Consult the individual
+reports for detailed results and limitations.
+
+============================================================
+                    END OF README
+============================================================
+
+POWER ANALYSIS:
+Tool: OpenROAD / OpenSTA
+Analysis corner: Typical
+
+Internal Power:   5.24 mW
+Switching Power:  5.78 mW
+Leakage Power:    4.88e-08 W
+Total Power:      1.10e-02 W (approximately 11.0 mW)
+
+Power Distribution:
+Sequential Logic:    3.23 mW (29.3%)
+Combinational Logic:  7.79 mW (70.7%)
+Macro Power:         0 W
+Pad Power:           0 W
+
+NOTE:
+Power values are estimated by the physical-design timing
+and power analysis flow. They are not measurements from
+fabricated hardware.
+
+Power report:
+05_Verification_Reports/35-rcx_sta.power.rpt
