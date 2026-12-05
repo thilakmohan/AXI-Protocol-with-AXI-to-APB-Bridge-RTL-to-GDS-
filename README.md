@@ -1,3 +1,4 @@
+
 # AMBA AXI4 Full Multi-Master Interconnect with AXI4-to-APB Bridge
 
 **RTL Design | SystemVerilog Verification | Cadence EDA | Open-Source EDA | Physical Design | RTL-to-GDS**
@@ -65,48 +66,9 @@ The following videos demonstrate the AXI4 system and peripheral functionality.
 
 ## 4. System Architecture
 
-```text
-                  AXI MASTER 0
-                       |
-                  AXI MASTER 1
-                       |
-                  AXI MASTER 2
-                       |
-                       v
-          +-------------------------+
-          |   3-Master AXI4         |
-          |   Interconnect          |
-          |                         |
-          |   Round-Robin Arbiter   |
-          |   AW / W / B Routers    |
-          |   AR / R Routers        |
-          +------------+------------+
-                       |
-                       v
-          +-------------------------+
-          |   AXI4-to-APB Bridge    |
-          |                         |
-          |   AXI/APB Conversion    |
-          |   Transfer Control FSM |
-          +------------+------------+
-                       |
-                       v
-          +-------------------------+
-          |      APB Decoder        |
-          +------------+------------+
-                       |
-          +------------+------------+
-          |            |            |
-          v            v            v
-         UART         SPI           I2C
-          |            |            |
-          +------------+------------+
-                       |
-             +---------+---------+
-             |         |         |
-             v         v         v
-            GPIO     TIMER      PWM
-```
+The following diagram illustrates the three-master AXI4 interconnect, round-robin arbitration, AXI4-to-APB bridge, APB decoder and six connected peripherals.
+
+![AMBA AXI4 System Architecture](AXI_Reports/AXI4_Architecture.png)
 
 The three masters share a common downstream interface. Arbitration determines which master is granted access, and the routing logic maintains the corresponding channel ownership and response paths.
 
@@ -472,6 +434,7 @@ AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-
 │   ├── 06_metal_density.txt
 │   ├── OpenSourcetools.txt
 │   ├── AXI4_APB_Project_Report.pdf
+│   ├── AXI4_Architecture.png
 │   ├── AXI_APB_Schematic.png
 │   ├── AXI_APB_Waveforms.png
 │   ├── AXI_APB_nclaunch_output.png
