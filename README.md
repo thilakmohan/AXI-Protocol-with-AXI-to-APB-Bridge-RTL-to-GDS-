@@ -2,7 +2,7 @@
 
 **RTL Design | SystemVerilog Verification | Cadence EDA | Open-Source EDA | Physical Design | RTL-to-GDS**
 
-A three-master AMBA AXI4 interconnect integrated with an AXI4-to-APB bridge and six memory-mapped APB peripherals. The project covers RTL architecture, functional verification, simulation, synthesis, timing analysis, and physical implementation using both Cadence EDA tools and an open-source Sky130A ASIC design flow.
+A three-master AMBA AXI4 interconnect integrated with an AXI4-to-APB bridge and six memory-mapped APB peripherals. The project covers RTL architecture, functional verification, simulation, synthesis, timing analysis, and physical implementation using both Cadence EDA tools and an open-source SkyWater SKY130A ASIC design flow.
 
 **Author:** Thilak M.  
 **Institution:** Indian Institute of Information Technology, Design and Manufacturing, Kurnool  
@@ -40,14 +40,30 @@ The project also includes synthesis and physical-design deliverables generated u
 - Modular Verilog RTL architecture.
 - Dedicated SystemVerilog verification environment.
 - Icarus Verilog simulation and GTKWave waveform analysis.
-- Yosys logic synthesis and Sky130A technology mapping.
+- Yosys logic synthesis and SkyWater SKY130A technology mapping.
 - Cadence Innovus physical-design environment.
 - OpenLane and OpenROAD physical-design flow.
 - Static timing analysis using OpenSTA.
 - Physical verification and layout inspection.
 - Final GDS database and implementation reports.
 
-## 3. System Architecture
+## 3. Project Demonstration Videos
+
+The following videos demonstrate the AXI4 system and peripheral functionality.
+
+### 3.1 Five-Slave AXI4 System Demonstration
+
+[![Watch Five-Slave AXI4 Demonstration](https://img.youtube.com/vi/Me-QM_CUiHc/hqdefault.jpg)](https://youtu.be/Me-QM_CUiHc)
+
+[Watch the Five-Slave Demonstration on YouTube](https://youtu.be/Me-QM_CUiHc)
+
+### 3.2 UART Slave Demonstration
+
+[![Watch UART Slave Demonstration](https://img.youtube.com/vi/WoyVym6jsoY/hqdefault.jpg)](https://youtu.be/WoyVym6jsoY)
+
+[Watch the UART Slave Demonstration on YouTube](https://youtu.be/WoyVym6jsoY)
+
+## 4. System Architecture
 
 ```text
                   AXI MASTER 0
@@ -82,7 +98,7 @@ The project also includes synthesis and physical-design deliverables generated u
           +------------+------------+
           |            |            |
           v            v            v
-        UART          SPI           I2C
+         UART         SPI           I2C
           |            |            |
           +------------+------------+
                        |
@@ -94,7 +110,7 @@ The project also includes synthesis and physical-design deliverables generated u
 
 The three masters share a common downstream interface. Arbitration determines which master is granted access, and the routing logic maintains the corresponding channel ownership and response paths.
 
-## 4. RTL Module Organization
+## 5. RTL Module Organization
 
 All synthesizable Verilog source files are located in `rtl_codes/`.
 
@@ -120,7 +136,7 @@ All synthesizable Verilog source files are located in `rtl_codes/`.
 | `apb_timer.v` | Timer peripheral |
 | `apb_pwm.v` | PWM peripheral |
 
-## 5. AXI4 Interconnect and Arbitration
+## 6. AXI4 Interconnect and Arbitration
 
 The interconnect accepts requests from three AXI master interfaces.
 
@@ -141,7 +157,7 @@ The write-address router extends the master transaction ID with master identific
 
 This architecture demonstrates the separation and coordination of AXI channel control logic.
 
-## 6. AXI4-to-APB Bridge
+## 7. AXI4-to-APB Bridge
 
 The bridge translates AXI-side transactions into APB transfers.
 
@@ -161,7 +177,7 @@ The bridge handles APB `PREADY` and `PSLVERR` responses and generates correspond
 
 **Current implementation scope:** The documented bridge supports aligned, single-beat, 32-bit INCR accesses. It should not be considered a complete implementation of every AXI4 burst and outstanding-transaction feature.
 
-## 7. APB Peripheral Subsystem
+## 8. APB Peripheral Subsystem
 
 Six APB peripherals are integrated into the system.
 
@@ -174,7 +190,7 @@ Six APB peripherals are integrated into the system.
 | TIMER | Programmable timer and event generation |
 | PWM | Pulse-width modulation output generation |
 
-### Peripheral Address Map
+### 8.1 Peripheral Address Map
 
 Each peripheral is assigned a 64-KiB address region.
 
@@ -191,7 +207,7 @@ The APB decoder generates the appropriate peripheral select signal based on the 
 
 Unmapped addresses are detected and handled through the subsystem error-response logic.
 
-## 8. Verification Environment
+## 9. Verification Environment
 
 The project includes dedicated SystemVerilog testbenches in the `tb/` directory.
 
@@ -206,7 +222,7 @@ Verification is performed at multiple levels:
 - APB subsystem integration verification.
 - Complete system-level verification.
 
-### Testbench Inventory
+### 9.1 Testbench Inventory
 
 | Verification Target | Testbench |
 |---|---|
@@ -236,7 +252,7 @@ The project summary in `AXI_Reports/OpenSourcetools.txt` records:
 
 The repository also contains compiled simulation outputs and VCD waveform files in `vvp/`.
 
-## 9. Simulation and Waveform Analysis
+## 10. Simulation and Waveform Analysis
 
 The design was simulated using Icarus Verilog.
 
@@ -256,7 +272,7 @@ These waveforms can be used to examine:
 - Read and write responses.
 - FSM state transitions.
 
-### Simulation Tools
+### 10.1 Simulation Tools
 
 | Tool | Purpose |
 |---|---|
@@ -265,20 +281,22 @@ These waveforms can be used to examine:
 | Verilator | RTL analysis and design checks |
 | SystemVerilog | Testbench development and verification |
 
-## 10. Synthesis and Physical Design – Dual Tool Flow
+## 11. Synthesis and Physical Design – Dual Technology Flow
 
-The project includes work using both **Cadence commercial EDA tools** and an **open-source Sky130A ASIC design flow**.
+The project includes implementation work using both **Cadence commercial EDA tools with a 180 nm technology** and an **open-source SkyWater SKY130A flow with a 130 nm technology**.
 
 These environments are documented separately because their implementation databases, configurations, libraries and reports may represent different runs.
 
-### 10.1 Cadence EDA Tool Flow
+### 11.1 Cadence Commercial EDA Flow – 180 nm
 
 Cadence tools were used for commercial physical-design activities and implementation analysis.
 
-| Cadence Tool | Purpose |
+| Parameter | Details |
 |---|---|
-| **Cadence Innovus 21.15** | Physical-design implementation environment, design database handling, placement and layout-related analysis. |
-| **Cadence EDA environment** | Commercial EDA environment used for the project's Cadence-side implementation and report generation. |
+| EDA Tool | Cadence Innovus 21.15 |
+| Technology Node | 180 nm |
+| Design Activity | Physical-design implementation and layout analysis |
+| Environment | Commercial Cadence EDA |
 
 The Cadence-related screenshots and reports in `AXI_Reports/` provide supporting evidence of the work performed in this environment.
 
@@ -286,32 +304,43 @@ The Innovus environment provides practical exposure to commercial ASIC physical-
 
 **Note:** Cadence Genus and Tempus are not listed as tools used in this README because their execution has not been independently established from the project records reviewed. They should only be added if they were actually used and corresponding reports or project evidence are available.
 
-### 10.2 Open-Source EDA Tool Flow
+### 11.2 Open-Source EDA Flow – SkyWater SKY130A (130 nm)
 
-The open-source implementation used the Sky130A process design kit and the following tools.
+The open-source implementation used the SkyWater SKY130A process design kit.
+
+| Parameter | Details |
+|---|---|
+| Technology | SkyWater SKY130A |
+| Technology Node | 130 nm |
+| RTL Synthesis | Yosys |
+| Static Timing Analysis | OpenSTA |
+| Physical Design | OpenLane 1.0.2 and OpenROAD |
+| Layout Inspection | KLayout and Magic |
+
+The open-source toolchain includes the following tools:
 
 | Tool | Purpose in the Project |
 |---|---|
-| **Icarus Verilog** | Compiling and running Verilog RTL and SystemVerilog testbenches for functional simulation. |
-| **GTKWave** | Viewing and debugging simulation waveforms in VCD format. |
-| **Verilator** | RTL analysis and design checks. |
-| **Yosys** | RTL synthesis, logic optimization and technology mapping to the target standard-cell library. |
-| **OpenSTA** | Static timing analysis and evaluation of setup and hold timing. |
-| **OpenLane 1.0.2** | Managing the RTL-to-GDS implementation flow. |
-| **OpenROAD** | Physical-design operations and implementation within the open-source flow. |
-| **Sky130A PDK** | Process design kit providing standard-cell technology and physical-design information. |
-| **Magic** | Layout inspection and physical verification activities. |
-| **KLayout** | Viewing and inspecting the generated layout and GDS database. |
-| **Linux** | Running EDA tools and managing the implementation environment. |
-| **Tcl** | Tool configuration, command execution and flow automation. |
+| Icarus Verilog | Compiling and running Verilog RTL and SystemVerilog testbenches for functional simulation |
+| GTKWave | Viewing and debugging simulation waveforms in VCD format |
+| Verilator | RTL analysis and design checks |
+| Yosys | RTL synthesis, logic optimization and technology mapping to the target standard-cell library |
+| OpenSTA | Static timing analysis and evaluation of setup and hold timing |
+| OpenLane 1.0.2 | Managing the RTL-to-GDS implementation flow |
+| OpenROAD | Physical-design operations and implementation within the open-source flow |
+| SkyWater SKY130A PDK | Process design kit providing standard-cell technology and physical-design information |
+| Magic | Layout inspection and physical verification activities |
+| KLayout | Viewing and inspecting the generated layout and GDS database |
+| Linux | Running EDA tools and managing the implementation environment |
+| Tcl | Tool configuration, command execution and flow automation |
 
-### 10.3 Open-Source Implementation Metrics
+### 11.3 Open-Source Implementation Metrics
 
 The following values are reported in `AXI_Reports/OpenSourcetools.txt`.
 
 | Metric | Reported Result |
 |---|---:|
-| Technology | Sky130A |
+| Technology | SkyWater SKY130A (130 nm) |
 | Mapped standard cells | 4,543 |
 | Mapped cell area | 46,444.544 library area units |
 | Worst setup slack | +9.05 ns |
@@ -325,7 +354,7 @@ Area is retained in the library's reported area units and is not assumed to be s
 
 Power and timing results depend on constraints, libraries, process corners and activity assumptions.
 
-### 10.4 Power Analysis
+### 11.4 Power Analysis
 
 The reported power breakdown is:
 
@@ -338,26 +367,27 @@ The reported power breakdown is:
 
 These values are estimates from the implementation flow and are not direct silicon measurements.
 
-### 10.5 Comparison of the Two Tool Environments
+### 11.5 Comparison of the Two Tool Environments
 
 | Design Activity | Cadence Environment | Open-Source Environment |
 |---|---|---|
+| Technology node | 180 nm | 130 nm |
+| Technology platform | Cadence-configured 180 nm technology | SkyWater SKY130A PDK |
 | Physical-design environment | Cadence Innovus 21.15 | OpenLane and OpenROAD |
 | RTL synthesis | Not specified in the available Cadence evidence | Yosys |
 | Static timing analysis | Not specified in the available Cadence evidence | OpenSTA |
 | Layout inspection | Innovus design database | KLayout and Magic |
 | Physical verification | Cadence reports, where available | Open-source physical verification reports |
-| Technology | As configured for the Cadence implementation | Sky130A PDK |
 
 The two environments demonstrate experience with both commercial and open-source ASIC implementation workflows.
 
 Their metrics should not be directly compared unless both runs use equivalent RTL, libraries, constraints, process corners and implementation settings.
 
-## 11. Physical Verification, Reports and GDS
+## 12. Physical Verification, Reports and GDS
 
 The `AXI_Reports/` directory contains physical-design reports, implementation screenshots and the final GDS database.
 
-### 11.1 Physical Verification Reports
+### 12.1 Physical Verification Reports
 
 | Report | Purpose |
 |---|---|
@@ -373,7 +403,7 @@ The connectivity report states that no connectivity problems or warnings were fo
 
 **Antenna verification note:** The separate antenna report states no violations, while the implementation summary mentions eight net violations and eight pin violations. These records need to be reconciled against the same final routed run before claiming unconditional antenna-clean signoff.
 
-### 11.2 Final Layout Database
+### 12.2 Final Layout Database
 
 The project includes the final GDS database:
 
@@ -381,7 +411,7 @@ The project includes the final GDS database:
 
 The GDS file represents the physical layout database generated during the implementation work. It can be inspected using compatible layout tools such as KLayout or Magic.
 
-### 11.3 Physical-Design Evidence
+### 12.3 Physical-Design Evidence
 
 The project report directory also contains screenshots and reports associated with design and implementation activities, including:
 
@@ -394,43 +424,43 @@ The project report directory also contains screenshots and reports associated wi
 - Power analysis.
 - Physical verification reports.
 
-## 12. Project Screenshots and Visual Evidence
+## 13. Project Screenshots and Visual Evidence
 
 The following screenshots are included in `AXI_Reports/`.
 
-### 12.1 Schematic
+### 13.1 Schematic
 
 ![AXI APB Schematic](AXI_Reports/AXI_APB_Schematic.png)
 
-### 12.2 Simulation Waveforms
+### 13.2 Simulation Waveforms
 
 ![AXI APB Waveforms](AXI_Reports/AXI_APB_Waveforms.png)
 
-### 12.3 Simulation Output
+### 13.3 Simulation Output
 
 ![Simulation Output](AXI_Reports/AXI_APB_nclaunch_output.png)
 
-### 12.4 Physical Layout
+### 13.4 Physical Layout
 
 ![AXI APB Layout](AXI_Reports/AXI_APB_Layout.png)
 
 ![AXI APB Layout 2](AXI_Reports/AXI_APB_Layout2.png)
 
-### 12.5 Timing Analysis
+### 13.5 Timing Analysis
 
 ![Timing Analysis](AXI_Reports/AXI_APB_timing.png)
 
 ![Timing Analysis 2](AXI_Reports/AXI_APB_timing2.png)
 
-### 12.6 Area Analysis
+### 13.6 Area Analysis
 
 ![Area Analysis](AXI_Reports/AXI_area.png)
 
-### 12.7 Power Analysis
+### 13.7 Power Analysis
 
 ![Power Analysis](AXI_Reports/AXI_Power.png)
 
-## 13. Repository Structure
+## 14. Repository Structure
 
 ```text
 AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-
@@ -500,7 +530,7 @@ AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-
     └── VCD waveform files
 ```
 
-## 14. Current Limitations and Future Scope
+## 15. Current Limitations and Future Scope
 
 The current project provides a functional multi-master interconnect and peripheral subsystem. Several improvements can extend its capability.
 
@@ -515,11 +545,12 @@ The current project provides a functional multi-master interconnect and peripher
 - Document Cadence and open-source implementation configurations separately.
 - Integrate the complete system with an FPGA demonstration package and documented peripheral hardware tests.
 
-## 15. Learning Outcomes
+## 16. Learning Outcomes
 
-Through this project, the following concepts and practical skills were developed:
+Through this project, the following concepts and practical skills were developed.
 
 ### RTL Design and Verification
+
 - AMBA AXI4 protocol architecture.
 - APB protocol and memory-mapped peripheral design.
 - Multi-master arbitration.
@@ -530,6 +561,7 @@ Through this project, the following concepts and practical skills were developed
 - Functional simulation and waveform debugging.
 
 ### Synthesis and Static Timing Analysis
+
 - RTL synthesis and logic optimization.
 - Standard-cell technology mapping.
 - Static timing analysis.
@@ -537,33 +569,36 @@ Through this project, the following concepts and practical skills were developed
 - Timing report interpretation.
 
 ### Physical Design
+
 - Commercial EDA environment exposure using Cadence Innovus.
 - Open-source physical-design flow using OpenLane and OpenROAD.
-- Sky130A standard-cell technology.
+- 180 nm Cadence technology environment.
+- SkyWater SKY130A 130 nm standard-cell technology.
 - Layout inspection using KLayout and Magic.
 - DRC and connectivity report interpretation.
 - GDS database generation and inspection.
 
 ### EDA Tools and Workflow
+
 - Working with commercial and open-source EDA environments.
 - Linux-based EDA workflows.
 - Tcl-based tool interaction.
 - Reading synthesis, timing, area, power and physical verification reports.
 
-## 16. Conclusion
+## 17. Conclusion
 
 This project demonstrates an end-to-end digital design workflow, starting from RTL architecture and progressing through functional verification, synthesis, timing analysis and physical implementation.
 
 The three-master AXI4 interconnect, round-robin arbitration, AXI4-to-APB bridge and six APB peripherals form a modular system suitable for studying SoC interconnect design.
 
-An important aspect of the project is the use of both Cadence and open-source EDA environments. This provided practical exposure to commercial physical-design workflows and open-source RTL-to-GDS implementation using the Sky130A technology.
+An important aspect of the project is the use of both Cadence and open-source EDA environments. This provided practical exposure to commercial physical-design workflows using a 180 nm technology environment and open-source RTL-to-GDS implementation using the SkyWater SKY130A 130 nm technology.
 
-The accompanying SystemVerilog testbenches, simulation waveforms, implementation reports, screenshots and final GDS database provide supporting evidence of the project work.
+The accompanying SystemVerilog testbenches, simulation waveforms, implementation reports, screenshots, demonstration videos and final GDS database provide supporting evidence of the project work.
 
 The project serves as a practical foundation for further work in RTL design, ASIC design, design verification and physical design.
 
-For More details,Please see the report file uploaded in pdf format named "AXI_APB_Project_Report.pdf"
+For more details, please refer to the PDF project report named `AXI4_APB_Project_Report.pdf` in the `AXI_Reports/` directory.
 
 ---
 
-[GitHub Repository](https://github.com/thilakmohan/AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-) · [GitHub Profile](https://github.com/thilakmohan)
+**[GitHub Repository](https://github.com/thilakmohan/AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-)** · **[GitHub Profile](https://github.com/thilakmohan)**
