@@ -64,22 +64,25 @@ module axi4_to_apb_bridge (
     localparam [2:0] IDLE      = 3'd0;
     localparam [2:0] W_SETUP   = 3'd1;
     localparam [2:0] W_ACCESS  = 3'd2;
-    localparam [2:0] W_RESP    = 3'd3;
-    localparam [2:0] R_SETUP   = 3'd4;
-    localparam [2:0] R_ACCESS  = 3'd5;
-    localparam [2:0] R_RESP    = 3'd6;
+    localparam [2:0] W_NEXT    = 3'd3;
+    localparam [2:0] W_RESP    = 3'd4;
+    localparam [2:0] R_SETUP   = 3'd5;
+    localparam [2:0] R_ACCESS  = 3'd6;
+    localparam [2:0] R_RESP    = 3'd7;
 
     reg [2:0] state;
 
     // Write transaction holding registers
     reg aw_pending;
     reg w_pending;
+    reg w_err_drain;
 
     reg [31:0] awaddr_reg;
     reg [5:0]  awid_reg;
     reg [7:0]  awlen_reg;
     reg [2:0]  awsize_reg;
     reg [1:0]  awburst_reg;
+    reg [7:0]  w_beat_count;
 
     reg [31:0] wdata_reg;
     reg [3:0]  wstrb_reg;
@@ -91,11 +94,45 @@ module axi4_to_apb_bridge (
     reg [7:0]  arlen_reg;
     reg [2:0]  arsize_reg;
     reg [1:0]  arburst_reg;
+    reg [7:0]  r_beat_count;
+    reg        r_err_burst;
 
     // Response holding registers
     reg [1:0] bresp_reg;
     reg [1:0] rresp_reg;
     reg [31:0] rdata_reg;
+
+    function [31:0] next_burst_addr;
+        input [31:0] cur_addr;
+        input [1:0]  burst_type;
+        input [7:0]  burst_len;
+        reg   [31:0] wrap_mask;
+        begin
+            case (burst_type)
+                2'b00: next_burst_addr = cur_addr; // FIXED
+                2'b01: next_burst_addr = cur_addr + 32'd4; // INCR
+                2'b10: begin // WRAP
+                    wrap_mask = {26'b0, burst_len[3:0], 2'b11};
+                    next_burst_addr = (cur_addr & ~wrap_mask) | ((cur_addr + 32'd4) & wrap_mask);
+                end
+                default: next_burst_addr = cur_addr;
+            endcase
+        end
+    endfunction
+
+    function is_valid_burst;
+        input [1:0] burst_type;
+        input [7:0] burst_len;
+        begin
+            if (burst_type == 2'b11)
+                is_valid_burst = 1'b0;
+            else if (burst_type == 2'b10)
+                is_valid_burst = (burst_len == 8'd1) || (burst_len == 8'd3) ||
+                                 (burst_len == 8'd7) || (burst_len == 8'd15);
+            else
+                is_valid_burst = 1'b1;
+        end
+    endfunction
 
     // -----------------------------------------------------
     // AXI READY/VALID signals
@@ -107,7 +144,7 @@ module axi4_to_apb_bridge (
         (state == IDLE) && !aw_pending;
 
     assign s_wready =
-        (state == IDLE) && !w_pending;
+        ((state == IDLE) && !w_pending) || (state == W_NEXT);
 
     // Give a pending or newly presented write priority
     // over accepting a read address.
@@ -125,7 +162,7 @@ module axi4_to_apb_bridge (
     assign s_rid = arid_reg;
     assign s_rdata = rdata_reg;
     assign s_rresp = rresp_reg;
-    assign s_rlast = (state == R_RESP);
+    assign s_rlast = (state == R_RESP) && (r_beat_count == arlen_reg);
     assign s_rvalid = (state == R_RESP);
 
     // -----------------------------------------------------
@@ -192,30 +229,34 @@ module axi4_to_apb_bridge (
 
     always @(posedge clk or negedge resetn) begin
         if (!resetn) begin
-            state       <= IDLE;
+            state        <= IDLE;
 
-            aw_pending  <= 1'b0;
-            w_pending   <= 1'b0;
+            aw_pending   <= 1'b0;
+            w_pending    <= 1'b0;
+            w_err_drain  <= 1'b0;
 
-            awaddr_reg  <= 32'b0;
-            awid_reg    <= 6'b0;
-            awlen_reg   <= 8'b0;
-            awsize_reg  <= 3'b0;
-            awburst_reg <= 2'b0;
+            awaddr_reg   <= 32'b0;
+            awid_reg     <= 6'b0;
+            awlen_reg    <= 8'b0;
+            awsize_reg   <= 3'b0;
+            awburst_reg  <= 2'b0;
+            w_beat_count <= 8'b0;
 
-            wdata_reg   <= 32'b0;
-            wstrb_reg   <= 4'b0;
-            wlast_reg   <= 1'b0;
+            wdata_reg    <= 32'b0;
+            wstrb_reg    <= 4'b0;
+            wlast_reg    <= 1'b0;
 
-            araddr_reg  <= 32'b0;
-            arid_reg    <= 6'b0;
-            arlen_reg   <= 8'b0;
-            arsize_reg  <= 3'b0;
-            arburst_reg <= 2'b0;
+            araddr_reg   <= 32'b0;
+            arid_reg     <= 6'b0;
+            arlen_reg    <= 8'b0;
+            arsize_reg   <= 3'b0;
+            arburst_reg  <= 2'b0;
+            r_beat_count <= 8'b0;
+            r_err_burst  <= 1'b0;
 
-            bresp_reg   <= RESP_OKAY;
-            rresp_reg   <= RESP_OKAY;
-            rdata_reg   <= 32'b0;
+            bresp_reg    <= RESP_OKAY;
+            rresp_reg    <= RESP_OKAY;
+            rdata_reg    <= 32'b0;
         end
         else begin
 
@@ -245,40 +286,53 @@ module axi4_to_apb_bridge (
                     // Process a write only after both AW and W
                     // have been captured.
                     if (aw_pending && w_pending) begin
-                        aw_pending <= 1'b0;
-                        w_pending  <= 1'b0;
+                        aw_pending   <= 1'b0;
+                        w_pending    <= 1'b0;
+                        w_beat_count <= 8'd0;
 
-                        // This first version supports aligned,
-                        // single-beat, 32-bit accesses only.
-                        if ((awlen_reg != 8'd0) ||
-                            (awsize_reg != 3'b010) ||
+                        // Supports aligned, 32-bit FIXED (2'b00), INCR (2'b01), and WRAP (2'b10) bursts.
+                        if ((awsize_reg != 3'b010) ||
                             (awaddr_reg[1:0] != 2'b00) ||
-                            (wlast_reg != 1'b1)) begin
+                            !is_valid_burst(awburst_reg, awlen_reg) ||
+                            ((awlen_reg == 8'd0) && !wlast_reg) ||
+                            ((awlen_reg != 8'd0) && wlast_reg)) begin
 
                             bresp_reg <= RESP_SLVERR;
-                            state <= W_RESP;
+                            if (wlast_reg) begin
+                                w_err_drain <= 1'b0;
+                                state       <= W_RESP;
+                            end
+                            else begin
+                                w_err_drain <= 1'b1;
+                                state       <= W_NEXT;
+                            end
                         end
                         else begin
-                            state <= W_SETUP;
+                            bresp_reg   <= RESP_OKAY;
+                            w_err_drain <= 1'b0;
+                            state       <= W_SETUP;
                         end
                     end
                     else if (s_arvalid && s_arready) begin
-                        araddr_reg  <= s_araddr;
-                        arid_reg    <= s_arid;
-                        arlen_reg   <= s_arlen;
-                        arsize_reg  <= s_arsize;
-                        arburst_reg <= s_arburst;
+                        araddr_reg   <= s_araddr;
+                        arid_reg     <= s_arid;
+                        arlen_reg    <= s_arlen;
+                        arsize_reg   <= s_arsize;
+                        arburst_reg  <= s_arburst;
+                        r_beat_count <= 8'd0;
 
-                        if ((s_arlen != 8'd0) ||
-                            (s_arsize != 3'b010) ||
-                            (s_araddr[1:0] != 2'b00)) begin
+                        if ((s_arsize != 3'b010) ||
+                            (s_araddr[1:0] != 2'b00) ||
+                            !is_valid_burst(s_arburst, s_arlen)) begin
 
-                            rdata_reg <= 32'b0;
-                            rresp_reg <= RESP_SLVERR;
-                            state <= R_RESP;
+                            rdata_reg   <= 32'b0;
+                            rresp_reg   <= RESP_SLVERR;
+                            r_err_burst <= 1'b1;
+                            state       <= R_RESP;
                         end
                         else begin
-                            state <= R_SETUP;
+                            r_err_burst <= 1'b0;
+                            state       <= R_SETUP;
                         end
                     end
                 end
@@ -298,10 +352,40 @@ module axi4_to_apb_bridge (
                     if (pready) begin
                         if (pslverr)
                             bresp_reg <= RESP_SLVERR;
-                        else
-                            bresp_reg <= RESP_OKAY;
 
-                        state <= W_RESP;
+                        if (w_beat_count == awlen_reg) begin
+                            state <= W_RESP;
+                        end
+                        else begin
+                            w_beat_count <= w_beat_count + 8'd1;
+                            awaddr_reg   <= next_burst_addr(awaddr_reg, awburst_reg, awlen_reg);
+                            state <= W_NEXT;
+                        end
+                    end
+                end
+
+                // -----------------------------------------
+                // Wait for next W beat in a multi-beat write
+                // -----------------------------------------
+                W_NEXT: begin
+                    if (s_wvalid && s_wready) begin
+                        wdata_reg <= s_wdata;
+                        wstrb_reg <= s_wstrb;
+                        wlast_reg <= s_wlast;
+
+                        if (w_err_drain) begin
+                            if (s_wlast) begin
+                                w_err_drain <= 1'b0;
+                                state       <= W_RESP;
+                            end
+                        end
+                        else begin
+                            if (((w_beat_count == awlen_reg) && !s_wlast) ||
+                                ((w_beat_count != awlen_reg) && s_wlast))
+                                bresp_reg <= RESP_SLVERR;
+
+                            state <= W_SETUP;
+                        end
                     end
                 end
 
@@ -340,14 +424,30 @@ module axi4_to_apb_bridge (
                 // AXI read response
                 // -----------------------------------------
                 R_RESP: begin
-                    if (s_rready)
-                        state <= IDLE;
+                    if (s_rready) begin
+                        if (r_beat_count == arlen_reg) begin
+                            r_err_burst <= 1'b0;
+                            state       <= IDLE;
+                        end
+                        else begin
+                            r_beat_count <= r_beat_count + 8'd1;
+                            if (r_err_burst) begin
+                                state <= R_RESP;
+                            end
+                            else begin
+                                araddr_reg <= next_burst_addr(araddr_reg, arburst_reg, arlen_reg);
+                                state <= R_SETUP;
+                            end
+                        end
+                    end
                 end
 
                 default: begin
-                    state <= IDLE;
-                    aw_pending <= 1'b0;
-                    w_pending <= 1'b0;
+                    state       <= IDLE;
+                    aw_pending  <= 1'b0;
+                    w_pending   <= 1'b0;
+                    w_err_drain <= 1'b0;
+                    r_err_burst <= 1'b0;
                 end
 
             endcase

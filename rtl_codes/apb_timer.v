@@ -81,6 +81,33 @@ module apb_timer (
         end
     end
 
+    // APB PSLVERR (combinational during ACCESS phase)
+    always @(*) begin
+        PSLVERR = 1'b0;
+
+        if (apb_access) begin
+            if (PWRITE) begin
+                case (PADDR[7:0])
+                    ADDR_CTRL,
+                    ADDR_LOAD,
+                    ADDR_STATUS,
+                    ADDR_IRQ_EN: PSLVERR = 1'b0;
+                    default:     PSLVERR = 1'b1;
+                endcase
+            end
+            else begin
+                case (PADDR[7:0])
+                    ADDR_CTRL,
+                    ADDR_LOAD,
+                    ADDR_COUNT,
+                    ADDR_STATUS,
+                    ADDR_IRQ_EN: PSLVERR = 1'b0;
+                    default:     PSLVERR = 1'b1;
+                endcase
+            end
+        end
+    end
+
     // Timer and APB register write logic
     always @(posedge PCLK or negedge PRESETn) begin
         if (!PRESETn) begin
@@ -90,11 +117,8 @@ module apb_timer (
             timer_count   <= 32'd0;
             timeout_flag  <= 1'b0;
             irq_enable    <= 1'b0;
-            PSLVERR       <= 1'b0;
         end
         else begin
-            PSLVERR <= 1'b0;
-
             // Timer countdown
             if (timer_enable) begin
                 if (timer_count > 32'd1) begin
@@ -115,68 +139,42 @@ module apb_timer (
             end
 
             // APB register access
-            if (apb_access) begin
-                if (PWRITE) begin
-                    case (PADDR[7:0])
+            if (apb_access && PWRITE) begin
+                case (PADDR[7:0])
+                    ADDR_CTRL: begin
+                        if (PSTRB[0]) begin
+                            periodic_mode <= PWDATA[1];
 
-                        
-                        ADDR_CTRL: begin
-                            if (PSTRB[0]) begin
-                                periodic_mode <= PWDATA[1];
-
-                                if (PWDATA[0] && !timer_enable) begin
-                                    timer_count <= timer_load;
-                                    timer_enable <= 1'b1;
-                                end
-                                else begin
-                                    timer_enable <= PWDATA[0];
-                                end
+                            if (PWDATA[0] && !timer_enable) begin
+                                timer_count <= timer_load;
+                                timer_enable <= 1'b1;
+                            end
+                            else begin
+                                timer_enable <= PWDATA[0];
                             end
                         end
+                    end
 
+                    ADDR_LOAD: begin
+                        timer_load <=
+                            (timer_load & ~write_mask) |
+                            (PWDATA & write_mask);
+                    end
 
-                        ADDR_LOAD: begin
-                            timer_load <=
-                                (timer_load & ~write_mask) |
-                                (PWDATA & write_mask);
-                        end
+                    // Write-one-to-clear timeout flag
+                    ADDR_STATUS: begin
+                        if (PSTRB[0] && PWDATA[0])
+                            timeout_flag <= 1'b0;
+                    end
 
-                        // COUNT is read-only
-                        ADDR_COUNT: begin
-                            PSLVERR <= 1'b1;
-                        end
+                    ADDR_IRQ_EN: begin
+                        if (PSTRB[0])
+                            irq_enable <= PWDATA[0];
+                    end
 
-                        // Write-one-to-clear timeout flag
-                        ADDR_STATUS: begin
-                            if (PSTRB[0] && PWDATA[0])
-                                timeout_flag <= 1'b0;
-                        end
-
-                        ADDR_IRQ_EN: begin
-                            if (PSTRB[0])
-                                irq_enable <= PWDATA[0];
-                        end
-
-                        default: begin
-                            PSLVERR <= 1'b1;
-                        end
-                    endcase
-                end
-                else begin
-                    case (PADDR[7:0])
-                        ADDR_CTRL,
-                        ADDR_LOAD,
-                        ADDR_COUNT,
-                        ADDR_STATUS,
-                        ADDR_IRQ_EN: begin
-                            // Valid read
-                        end
-
-                        default: begin
-                            PSLVERR <= 1'b1;
-                        end
-                    endcase
-                end
+                    default: begin
+                    end
+                endcase
             end
         end
     end

@@ -110,6 +110,40 @@ module apb_uart (
     assign PRDATA = read_data;
 
     // ------------------------------------------------
+    // APB PSLVERR (combinational during ACCESS phase)
+    // ------------------------------------------------
+    always @(*) begin
+        PSLVERR = 1'b0;
+
+        if (apb_access) begin
+            if (PWRITE) begin
+                case (PADDR[7:0])
+                    CTRL: PSLVERR = 1'b0;
+
+                    BAUD_DIV: begin
+                        if ((PSTRB[0] || PSTRB[1]) && (PWDATA[15:0] == 16'd0))
+                            PSLVERR = 1'b1;
+                    end
+
+                    TXDATA: begin
+                        if (PSTRB[0] && !tx_ready)
+                            PSLVERR = 1'b1;
+                    end
+
+                    STATUS, RXDATA: PSLVERR = 1'b1;
+                    default:        PSLVERR = 1'b1;
+                endcase
+            end
+            else begin
+                case (PADDR[7:0])
+                    CTRL, BAUD_DIV, STATUS, TXDATA, RXDATA: PSLVERR = 1'b0;
+                    default:                                PSLVERR = 1'b1;
+                endcase
+            end
+        end
+    end
+
+    // ------------------------------------------------
     // APB writes and UART control registers
     // ------------------------------------------------
     always @(posedge PCLK or negedge PRESETn) begin
@@ -120,11 +154,8 @@ module apb_uart (
             baud_div    <= 16'd16;
             rx_data     <= 8'b0;
             rx_valid    <= 1'b0;
-            PSLVERR     <= 1'b0;
         end
         else begin
-            PSLVERR <= 1'b0;
-
             if (apb_access && PWRITE) begin
                 case (PADDR[7:0])
                     CTRL: begin
@@ -136,27 +167,11 @@ module apb_uart (
                     end
 
                     BAUD_DIV: begin
-                        if (PSTRB[0] || PSTRB[1]) begin
-                            if (PWDATA[15:0] == 16'd0)
-                                PSLVERR <= 1'b1;
-                            else
-                                baud_div <= PWDATA[15:0];
-                        end
-                    end
-
-                    TXDATA: begin
-                        if (PSTRB[0]) begin
-                            if (!tx_ready)
-                                PSLVERR <= 1'b1;
-                        end
-                    end
-
-                    STATUS, RXDATA: begin
-                        PSLVERR <= 1'b1;
+                        if ((PSTRB[0] || PSTRB[1]) && (PWDATA[15:0] != 16'd0))
+                            baud_div <= PWDATA[15:0];
                     end
 
                     default: begin
-                        PSLVERR <= 1'b1;
                     end
                 endcase
             end

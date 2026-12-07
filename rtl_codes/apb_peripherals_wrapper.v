@@ -83,10 +83,11 @@ module apb_peripherals_wrapper (
     output wire [31:0] gpio_oe,
 
     // =====================================================
-    // INTERRUPTS
+    // INTERRUPTS & PWM OUTPUT
     // =====================================================
     output wire        gpio_irq,
     output wire        timer_irq,
+    output wire        pwm_out,
 
     // =====================================================
     // STATUS
@@ -371,7 +372,7 @@ module apb_peripherals_wrapper (
         .PREADY   (pwm_pready),
         .PSLVERR  (pwm_pslverr),
 
-        .pwm_out  ()
+        .pwm_out  (pwm_out)
     );
 
 endmodule

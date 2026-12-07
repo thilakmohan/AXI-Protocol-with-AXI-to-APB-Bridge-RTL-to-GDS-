@@ -83,6 +83,40 @@ module apb_spi (
     end
 
     // ------------------------------------------------
+    // APB PSLVERR (combinational during ACCESS phase)
+    // ------------------------------------------------
+    always @(*) begin
+        PSLVERR = 1'b0;
+
+        if (apb_access) begin
+            if (PWRITE) begin
+                case (PADDR[7:0])
+                    CTRL, CSREG: PSLVERR = 1'b0;
+
+                    CLKDIV: begin
+                        if ((PSTRB[0] || PSTRB[1]) && (PWDATA[15:0] == 16'd0))
+                            PSLVERR = 1'b1;
+                    end
+
+                    TXDATA: begin
+                        if (PSTRB[0] && (!spi_enable || !cs_enable || busy))
+                            PSLVERR = 1'b1;
+                    end
+
+                    STATUS, RXDATA: PSLVERR = 1'b1;
+                    default:        PSLVERR = 1'b1;
+                endcase
+            end
+            else begin
+                case (PADDR[7:0])
+                    CTRL, CLKDIV, STATUS, TXDATA, RXDATA, CSREG: PSLVERR = 1'b0;
+                    default:                                     PSLVERR = 1'b1;
+                endcase
+            end
+        end
+    end
+
+    // ------------------------------------------------
     // APB REGISTERS
     // ------------------------------------------------
     always @(posedge PCLK or negedge PRESETn) begin
@@ -91,15 +125,9 @@ module apb_spi (
             cpol       <= 1'b0;
             cpha       <= 1'b0;
             clk_div    <= 16'd4;
-            tx_shift   <= 8'b0;
-            rx_data    <= 8'b0;
-            done       <= 1'b0;
             cs_enable  <= 1'b0;
-            PSLVERR    <= 1'b0;
         end
         else begin
-            PSLVERR <= 1'b0;
-
             if (apb_access && PWRITE) begin
                 case (PADDR[7:0])
                     CTRL: begin
@@ -111,21 +139,8 @@ module apb_spi (
                     end
 
                     CLKDIV: begin
-                        if (PSTRB[0] || PSTRB[1]) begin
-                            if (PWDATA[15:0] == 16'd0)
-                                PSLVERR <= 1'b1;
-                            else
-                                clk_div <= PWDATA[15:0];
-                        end
-                    end
-
-                    TXDATA: begin
-                        if (PSTRB[0]) begin
-                            if (!spi_enable || !cs_enable || busy)
-                                PSLVERR <= 1'b1;
-                            else
-                                done <= 1'b0;
-                        end
+                        if ((PSTRB[0] || PSTRB[1]) && (PWDATA[15:0] != 16'd0))
+                            clk_div <= PWDATA[15:0];
                     end
 
                     CSREG: begin
@@ -133,18 +148,9 @@ module apb_spi (
                             cs_enable <= PWDATA[0];
                     end
 
-                    STATUS, RXDATA: begin
-                        PSLVERR <= 1'b1;
-                    end
-
                     default: begin
-                        PSLVERR <= 1'b1;
                     end
                 endcase
-            end
-            else if (apb_access && !PWRITE &&
-                     PADDR[7:0] == STATUS) begin
-                done <= 1'b0;
             end
         end
     end
@@ -158,13 +164,19 @@ module apb_spi (
             sclk      <= 1'b0;
             mosi      <= 1'b0;
             cs_n      <= 1'b1;
+            tx_shift  <= 8'b0;
             rx_shift  <= 8'b0;
+            rx_data   <= 8'b0;
             bit_count <= 4'd0;
             clk_count <= 16'd0;
             busy      <= 1'b0;
+            done      <= 1'b0;
             state     <= IDLE;
         end
         else begin
+            if (apb_access && !PWRITE && PADDR[7:0] == STATUS)
+                done <= 1'b0;
+
             case (state)
 
                 IDLE: begin
@@ -186,6 +198,7 @@ module apb_spi (
                         rx_shift <= 8'b0;
 
                         busy      <= 1'b1;
+                        done      <= 1'b0;
                         cs_n      <= 1'b0;
                         sclk      <= cpol;
                         clk_count <= 16'd0;

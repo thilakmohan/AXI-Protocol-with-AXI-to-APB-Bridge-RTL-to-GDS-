@@ -130,14 +130,15 @@ It uses a finite-state machine with the following states:
 | `IDLE` | Waits for AXI transactions |
 | `W_SETUP` | APB write setup phase |
 | `W_ACCESS` | APB write access phase |
+| `W_NEXT` | Waits for next write beat in multi-beat bursts |
 | `W_RESP` | AXI write response |
 | `R_SETUP` | APB read setup phase |
 | `R_ACCESS` | APB read access phase |
 | `R_RESP` | AXI read response |
 
-The bridge handles APB `PREADY` and `PSLVERR` responses and generates corresponding AXI response information.
+The bridge handles APB `PREADY` and combinational `PSLVERR` responses and generates corresponding AXI `OKAY`/`SLVERR` responses.
 
-**Current implementation scope:** The documented bridge supports aligned, single-beat, 32-bit INCR accesses. It should not be considered a complete implementation of every AXI4 burst and outstanding-transaction feature.
+**Current implementation scope:** The bridge supports aligned, 32-bit `FIXED` (`2'b00`), `INCR` (`2'b01`), and `WRAP` (`2'b10`, 2/4/8/16-beat) AXI4 bursts, with clean W-channel draining and `RLAST` generation. Reserved burst types, invalid `WRAP` lengths, non-32-bit sizes, and unaligned addresses return `SLVERR`. Single-transaction-at-a-time ordering is used at the bridge (no multiple outstanding transactions).
 
 ## 8. APB Peripheral Subsystem
 
@@ -188,7 +189,8 @@ Verification is performed at multiple levels:
 
 | Verification Target | Testbench |
 |---|---|
-| Complete AXI system | `tb_axi4_system_top.sv` |
+| Complete AXI system (register readback) | `tb_axi4_system_top.sv` |
+| Complete AXI system (bursts, contention, errors, functional) | `tb_axi4_full_comprehensive.sv` |
 | APB peripheral wrapper | `tb_apb_peripherals_wrapper.sv` |
 | AXI interconnect | `test_axi4_interconnect_3m.sv` |
 | Round-robin arbiter | `test_axi4_rr_arbiter.sv` |
@@ -212,7 +214,27 @@ The project summary in `AXI_Reports/Output_reports/OpenSourcetools.txt` records:
 
 **42 passed and 0 failed functional simulation tests.**
 
-The repository also contains compiled simulation outputs and VCD waveform files in `vvp/`.
+The repository also contains compiled simulation outputs and VCD waveform files in `vvp/`. All **20 SystemVerilog testbenches** in `tb/` pass under Icarus Verilog (`iverilog -g2012` + `vvp`).
+
+### 9.2 UVM 1.1d Verification Environment (`uvm_tb/`)
+
+A 3-master **UVM 1.1d** verification environment is provided in `uvm_tb/` for **Questa**:
+
+- `axi4_if.sv` – SystemVerilog AXI4 master interface (M0, M1, M2).
+- `axi4_seq_item.sv` – AXI4 transaction item (bursts, strobes, IDs, `AW/W` ordering, `BREADY`/`RREADY` delays).
+- `axi4_master_driver.sv` / `axi4_master_monitor.sv` / `axi4_master_agent.sv` – Active AXI4 master agents.
+- `axi4_scoreboard.sv` – Golden reference model checking `BID`/`RID`, `RLAST`, `BRESP`/`RRESP`, byte-strobed register state, and readback `RDATA` across all 6 slaves and unmapped regions.
+- `axi4_coverage.sv` – Functional coverage tracking (`3/3` masters, `7/7` slaves+unmapped, `100.00%` `Master × Slave × Direction` cross coverage).
+- `axi4_sequences.sv` / `axi4_uvm_tests.sv` / `tb_uvm_top.sv` – Directed, multi-beat `INCR`/`FIXED`/`WRAP` burst, error/`SLVERR` injection, parallel 3-master contention, and random stress regression (**358 transactions / 427 beats passed, 0 failed**).
+
+Run the UVM regression in PowerShell with Questa:
+
+```powershell
+vlib vvp\uvm_work
+$rtl = Get-ChildItem -Path "rtl_codes\*.v" | ForEach-Object { $_.FullName }
+vlog -work vvp\uvm_work -sv +incdir+uvm_tb +incdir+D:\Questa\questa_fse\verilog_src\uvm-1.1d\src $rtl uvm_tb\axi4_if.sv uvm_tb\tb_uvm_top.sv
+vsim -c -lib vvp/uvm_work tb_uvm_top -do "run -all; quit -f"
+```
 
 ## 10. Simulation and Waveform Analysis
 
@@ -469,8 +491,22 @@ AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-
 │
 ├── tb/
 │   ├── tb_axi4_system_top.sv
+│   ├── tb_axi4_full_comprehensive.sv
 │   ├── tb_apb_peripherals_wrapper.sv
 │   └── Individual router, bridge, decoder and peripheral testbenches
+│
+├── uvm_tb/
+│   ├── axi4_if.sv
+│   ├── axi4_seq_item.sv
+│   ├── axi4_master_driver.sv
+│   ├── axi4_master_monitor.sv
+│   ├── axi4_master_agent.sv
+│   ├── axi4_scoreboard.sv
+│   ├── axi4_coverage.sv
+│   ├── axi4_env.sv
+│   ├── axi4_sequences.sv
+│   ├── axi4_uvm_tests.sv
+│   └── tb_uvm_top.sv
 │
 └── vvp/
     ├── Compiled simulation executables
@@ -482,15 +518,11 @@ AXI-Protocol-with-AXI-to-APB-Bridge-RTL-to-GDS-
 
 The current project provides a functional multi-master interconnect and peripheral subsystem. Several improvements can extend its capability.
 
-- Extend the bridge to support complete AXI4 burst transactions.
-- Add multiple outstanding transaction tracking.
-- Improve response ordering and transaction ID management.
-- Add randomized and constrained-random verification.
-- Add protocol assertions and coverage analysis.
-- Expand reset, backpressure and error-condition testing.
+- Add multiple outstanding transaction tracking and out-of-order response ID management.
+- Add SVA protocol assertions and formal verification.
+- Re-run synthesis, STA, and physical-design signoff (Yosys/OpenLane/Innovus) for the updated SoC-ready RTL.
 - Reconcile the antenna verification reports.
 - Add reproducible synthesis and physical-design scripts.
-- Document Cadence and open-source implementation configurations separately.
 - Integrate the complete system with an FPGA demonstration package and documented peripheral hardware tests.
 
 ## 16. Learning Outcomes

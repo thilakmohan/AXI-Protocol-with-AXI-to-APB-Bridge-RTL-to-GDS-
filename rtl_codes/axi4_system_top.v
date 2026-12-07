@@ -134,6 +134,7 @@ module axi4_system_top (
 
     output wire gpio_irq,
     output wire timer_irq,
+    output wire pwm_out,
     output wire decode_error
 );
 
@@ -435,6 +436,7 @@ module axi4_system_top (
 
         .gpio_irq     (gpio_irq),
         .timer_irq    (timer_irq),
+        .pwm_out      (pwm_out),
         .decode_error (decode_error)
     );
 

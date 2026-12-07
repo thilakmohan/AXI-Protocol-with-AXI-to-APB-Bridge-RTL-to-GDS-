@@ -95,6 +95,7 @@ module tb_axi4_system_top;
 
     wire gpio_irq;
     wire timer_irq;
+    wire pwm_out;
     wire decode_error;
 
     //=====================================================

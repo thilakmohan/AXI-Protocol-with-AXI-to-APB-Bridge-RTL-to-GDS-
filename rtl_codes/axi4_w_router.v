@@ -52,10 +52,10 @@ module axi4_w_router (
                 end
 
             end
-            // Single-beat bridge: release ownership after
-            // any accepted W beat, even if WLAST is incorrect.
+            // Release ownership only after the final beat (WLAST)
+            // of the active write burst is accepted.
             else if (owner_valid &&
-                     s_wvalid && s_wready) begin
+                     s_wvalid && s_wready && s_wlast) begin
 
                 owner       <= 3'b000;
                 owner_valid <= 1'b0;

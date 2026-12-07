@@ -95,6 +95,46 @@ module apb_i2c (
     end
 
     // ------------------------------------------------
+    // APB PSLVERR (combinational during ACCESS phase)
+    // ------------------------------------------------
+    always @(*) begin
+        PSLVERR = 1'b0;
+
+        if (apb_access) begin
+            if (PWRITE) begin
+                case (PADDR[7:0])
+                    CTRL: PSLVERR = 1'b0;
+
+                    SLAVE_ADDR: begin
+                        if (PSTRB[0] && (PWDATA[7:0] > 8'h7F))
+                            PSLVERR = 1'b1;
+                    end
+
+                    TXDATA: begin
+                        if (PSTRB[0] && (!i2c_enable || busy))
+                            PSLVERR = 1'b1;
+                    end
+
+                    STATUS: PSLVERR = 1'b1;
+
+                    CLK_DIV: begin
+                        if ((PSTRB[0] || PSTRB[1]) && (PWDATA[15:0] == 16'd0))
+                            PSLVERR = 1'b1;
+                    end
+
+                    default: PSLVERR = 1'b1;
+                endcase
+            end
+            else begin
+                case (PADDR[7:0])
+                    CTRL, SLAVE_ADDR, TXDATA, STATUS, CLK_DIV: PSLVERR = 1'b0;
+                    default:                                   PSLVERR = 1'b1;
+                endcase
+            end
+        end
+    end
+
+    // ------------------------------------------------
     // APB REGISTERS
     // ------------------------------------------------
     always @(posedge PCLK or negedge PRESETn) begin
@@ -103,12 +143,8 @@ module apb_i2c (
             slave_addr <= 7'h42;
             tx_data    <= 8'b0;
             clk_div    <= 16'd4;
-            done       <= 1'b0;
-            PSLVERR    <= 1'b0;
         end
         else begin
-            PSLVERR <= 1'b0;
-
             if (apb_access && PWRITE) begin
                 case (PADDR[7:0])
                     CTRL: begin
@@ -117,44 +153,23 @@ module apb_i2c (
                     end
 
                     SLAVE_ADDR: begin
-                        if (PSTRB[0]) begin
-                            if (PWDATA[7:0] <= 8'h7F)
-                                slave_addr <= PWDATA[6:0];
-                            else
-                                PSLVERR <= 1'b1;
-                        end
+                        if (PSTRB[0] && (PWDATA[7:0] <= 8'h7F))
+                            slave_addr <= PWDATA[6:0];
                     end
 
                     TXDATA: begin
-                        if (PSTRB[0]) begin
-                            if (!i2c_enable || busy)
-                                PSLVERR <= 1'b1;
-                            else begin
-                                tx_data <= PWDATA[7:0];
-                                done <= 1'b0;
-                            end
-                        end
-                    end
-
-                    STATUS: begin
-                        PSLVERR <= 1'b1;
+                        if (PSTRB[0] && i2c_enable && !busy)
+                            tx_data <= PWDATA[7:0];
                     end
 
                     CLK_DIV: begin
-                        if (PSTRB[0] || PSTRB[1]) begin
-                            if (PWDATA[15:0] == 16'd0)
-                                PSLVERR <= 1'b1;
-                            else
-                                clk_div <= PWDATA[15:0];
-                        end
+                        if ((PSTRB[0] || PSTRB[1]) && (PWDATA[15:0] != 16'd0))
+                            clk_div <= PWDATA[15:0];
                     end
 
-                    default: PSLVERR <= 1'b1;
+                    default: begin
+                    end
                 endcase
-            end
-            else if (apb_access && !PWRITE &&
-                     PADDR[7:0] == STATUS) begin
-                done <= 1'b0;
             end
         end
     end
@@ -178,6 +193,9 @@ module apb_i2c (
             ack_error      <= 1'b0;
         end
         else begin
+            if (apb_access && !PWRITE && PADDR[7:0] == STATUS)
+                done <= 1'b0;
+
             case (state)
                 IDLE: begin
                     scl_drive_low <= 1'b0;
@@ -254,7 +272,7 @@ module apb_i2c (
                             // Raise SCL and sample ACK/NACK.
                             scl_drive_low <= 1'b0;
 
-                            if (sda === 1'b1 || sda === 1'bz)
+                            if (sda)
                                 ack_error <= 1'b1;
 
                             if (address_phase) begin

@@ -83,6 +83,35 @@ module apb_gpio (
     end
 
     // ------------------------------------------------
+    // APB PSLVERR (combinational during ACCESS phase)
+    // ------------------------------------------------
+    always @(*) begin
+        PSLVERR = 1'b0;
+
+        if (apb_access) begin
+            if (PWRITE) begin
+                case (PADDR[7:0])
+                    GPIO_DIR,
+                    GPIO_OUT,
+                    GPIO_IRQ_EN,
+                    GPIO_IRQ_STATUS: PSLVERR = 1'b0;
+                    default:         PSLVERR = 1'b1;
+                endcase
+            end
+            else begin
+                case (PADDR[7:0])
+                    GPIO_DIR,
+                    GPIO_OUT,
+                    GPIO_IN,
+                    GPIO_IRQ_EN,
+                    GPIO_IRQ_STATUS: PSLVERR = 1'b0;
+                    default:         PSLVERR = 1'b1;
+                endcase
+            end
+        end
+    end
+
+    // ------------------------------------------------
     // GPIO REGISTERS AND INPUT SYNCHRONIZER
     // ------------------------------------------------
     always @(posedge PCLK or negedge PRESETn) begin
@@ -96,8 +125,6 @@ module apb_gpio (
             gpio_meta       <= 32'b0;
             gpio_sync       <= 32'b0;
             gpio_prev       <= 32'b0;
-
-            PSLVERR         <= 1'b0;
         end
         else begin
             // Synchronize external pin inputs.
@@ -105,64 +132,40 @@ module apb_gpio (
             gpio_sync <= gpio_meta;
             gpio_prev <= gpio_sync;
 
-            PSLVERR <= 1'b0;
-
             // Detect changes on enabled input pins.
             gpio_irq_status <= gpio_irq_status |
                                (changed_inputs & gpio_irq_en);
 
-            if (apb_access) begin
-                if (PWRITE) begin
-                    case (PADDR[7:0])
-                        GPIO_DIR: begin
-                            gpio_dir <=
-                                (gpio_dir & ~write_mask) |
-                                (PWDATA & write_mask);
-                        end
+            if (apb_access && PWRITE) begin
+                case (PADDR[7:0])
+                    GPIO_DIR: begin
+                        gpio_dir <=
+                            (gpio_dir & ~write_mask) |
+                            (PWDATA & write_mask);
+                    end
 
-                        GPIO_OUT: begin
-                            gpio_o <=
-                                (gpio_o & ~write_mask) |
-                                (PWDATA & write_mask);
-                        end
+                    GPIO_OUT: begin
+                        gpio_o <=
+                            (gpio_o & ~write_mask) |
+                            (PWDATA & write_mask);
+                    end
 
-                        GPIO_IRQ_EN: begin
-                            gpio_irq_en <=
-                                (gpio_irq_en & ~write_mask) |
-                                (PWDATA & write_mask);
-                        end
+                    GPIO_IRQ_EN: begin
+                        gpio_irq_en <=
+                            (gpio_irq_en & ~write_mask) |
+                            (PWDATA & write_mask);
+                    end
 
-                        GPIO_IRQ_STATUS: begin
-                            // Write-one-to-clear (W1C).
-                            gpio_irq_status <=
-                                gpio_irq_status &
-                                ~(PWDATA & write_mask);
-                        end
+                    GPIO_IRQ_STATUS: begin
+                        // Write-one-to-clear (W1C).
+                        gpio_irq_status <=
+                            gpio_irq_status &
+                            ~(PWDATA & write_mask);
+                    end
 
-                        GPIO_IN: begin
-                            PSLVERR <= 1'b1;
-                        end
-
-                        default: begin
-                            PSLVERR <= 1'b1;
-                        end
-                    endcase
-                end
-                else begin
-                    case (PADDR[7:0])
-                        GPIO_DIR,
-                        GPIO_OUT,
-                        GPIO_IN,
-                        GPIO_IRQ_EN,
-                        GPIO_IRQ_STATUS: begin
-                            // Valid read-only or read/write register.
-                        end
-
-                        default: begin
-                            PSLVERR <= 1'b1;
-                        end
-                    endcase
-                end
+                    default: begin
+                    end
+                endcase
             end
 
             // Reflect the direction register at the output enable pins.

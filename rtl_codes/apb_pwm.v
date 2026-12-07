@@ -70,6 +70,32 @@ module apb_pwm (
         end
     end
 
+    // APB PSLVERR (combinational during ACCESS phase)
+    always @(*) begin
+        PSLVERR = 1'b0;
+
+        if (apb_access) begin
+            if (PWRITE) begin
+                case (PADDR[7:0])
+                    ADDR_CTRL,
+                    ADDR_PERIOD,
+                    ADDR_DUTY: PSLVERR = 1'b0;
+                    default:   PSLVERR = 1'b1;
+                endcase
+            end
+            else begin
+                case (PADDR[7:0])
+                    ADDR_CTRL,
+                    ADDR_PERIOD,
+                    ADDR_DUTY,
+                    ADDR_COUNT,
+                    ADDR_STATUS: PSLVERR = 1'b0;
+                    default:     PSLVERR = 1'b1;
+                endcase
+            end
+        end
+    end
+
     // PWM counter and APB register writes
     always @(posedge PCLK or negedge PRESETn) begin
         if (!PRESETn) begin
@@ -78,11 +104,8 @@ module apb_pwm (
             pwm_duty    <= 32'd0;
             pwm_count   <= 32'd0;
             pwm_out     <= 1'b0;
-            PSLVERR     <= 1'b0;
         end
         else begin
-            PSLVERR <= 1'b0;
-
             // PWM waveform generation
             if (!pwm_enable || pwm_period == 32'd0) begin
                 pwm_count <= 32'd0;
@@ -101,53 +124,28 @@ module apb_pwm (
             end
 
             // APB access
-            if (apb_access) begin
-                if (PWRITE) begin
-                    case (PADDR[7:0])
+            if (apb_access && PWRITE) begin
+                case (PADDR[7:0])
+                    ADDR_CTRL: begin
+                        if (PSTRB[0])
+                            pwm_enable <= PWDATA[0];
+                    end
 
-                        ADDR_CTRL: begin
-                            if (PSTRB[0])
-                                pwm_enable <= PWDATA[0];
-                        end
+                    ADDR_PERIOD: begin
+                        pwm_period <=
+                            (pwm_period & ~write_mask) |
+                            (PWDATA & write_mask);
+                    end
 
-                        ADDR_PERIOD: begin
-                            pwm_period <=
-                                (pwm_period & ~write_mask) |
-                                (PWDATA & write_mask);
-                        end
+                    ADDR_DUTY: begin
+                        pwm_duty <=
+                            (pwm_duty & ~write_mask) |
+                            (PWDATA & write_mask);
+                    end
 
-                        ADDR_DUTY: begin
-                            pwm_duty <=
-                                (pwm_duty & ~write_mask) |
-                                (PWDATA & write_mask);
-                        end
-
-                        // COUNT and STATUS are read-only
-                        ADDR_COUNT,
-                        ADDR_STATUS: begin
-                            PSLVERR <= 1'b1;
-                        end
-
-                        default: begin
-                            PSLVERR <= 1'b1;
-                        end
-                    endcase
-                end
-                else begin
-                    case (PADDR[7:0])
-                        ADDR_CTRL,
-                        ADDR_PERIOD,
-                        ADDR_DUTY,
-                        ADDR_COUNT,
-                        ADDR_STATUS: begin
-                            // Valid read
-                        end
-
-                        default: begin
-                            PSLVERR <= 1'b1;
-                        end
-                    endcase
-                end
+                    default: begin
+                    end
+                endcase
             end
         end
     end
